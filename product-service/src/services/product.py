@@ -41,3 +41,12 @@ class ProductService:
         if product.owner_id != requester_id:
             raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="Not your product")
         await self.repo.delete(product)
+
+    async def deduct_stock(self, product_id: str, quantity: int) -> Product:
+        product = await self.get_product(product_id)
+        if product.stock < quantity:
+            raise HTTPException(
+                status_code=status.HTTP_400_BAD_REQUEST,
+                detail=f"Insufficient stock (available: {product.stock})",
+            )
+        return await self.repo.update(product, stock=product.stock - quantity)

@@ -28,13 +28,14 @@
 ## Todo
 
 ### order-service (port 8003)
-- [ ] Create order (calls product-service to validate + deduct stock)
-- [ ] List orders for a user
-- [ ] Get order by ID
-- [ ] Cancel order
-- [ ] Order statuses: pending → confirmed → shipped → delivered
-- [ ] Inter-service HTTP call to product-service (httpx)
-- [ ] orders_db
+- [x] Create order (calls product-service to validate + deduct stock)
+- [x] List orders for a user
+- [x] Get order by ID
+- [x] Cancel order
+- [x] Order statuses: pending → confirmed → shipped → delivered → cancelled
+- [x] Inter-service HTTP call to product-service (httpx)
+- [x] Price + name snapshot at order time (no cross-service FK)
+- [x] orders_db
 
 ### payment-service (port 8004)
 - [ ] Initiate payment for an order

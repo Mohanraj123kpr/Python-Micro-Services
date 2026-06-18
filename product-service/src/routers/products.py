@@ -5,6 +5,7 @@ from src.database import get_db
 from src.core.dependencies import get_current_user_id
 from src.services.product import ProductService
 from src.schemas.product import ProductCreate, ProductUpdate, ProductResponse
+from src.schemas.stock import StockDeduct
 
 router = APIRouter(prefix="/products", tags=["products"])
 
@@ -50,3 +51,14 @@ async def delete_product(
     user_id: str = Depends(get_current_user_id),
 ):
     await ProductService(db).delete_product(product_id, requester_id=user_id)
+
+
+@router.patch("/{product_id}/stock", response_model=ProductResponse)
+async def deduct_stock(
+    product_id: str,
+    data: StockDeduct,
+    db: AsyncSession = Depends(get_db),
+    user_id: str = Depends(get_current_user_id),
+):
+    """Called by order-service to deduct stock when an order is placed."""
+    return await ProductService(db).deduct_stock(product_id, data.quantity)

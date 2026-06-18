@@ -27,6 +27,21 @@ services:
       postgres:
         condition: service_healthy
 
+  order-service:
+    build: ./order-service
+    ports:
+      - "8003:8003"
+    environment:
+      DATABASE_URL: postgresql+asyncpg://postgres:password@postgres:5432/orders_db
+      SECRET_KEY: change-me-in-production
+      ALGORITHM: HS256
+      PRODUCT_SERVICE_URL: http://product-service:8002
+    depends_on:
+      postgres:
+        condition: service_healthy
+      product-service:
+        condition: service_started
+
   postgres:
     image: postgres:16-alpine
     environment:
