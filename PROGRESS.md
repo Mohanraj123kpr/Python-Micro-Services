@@ -38,12 +38,13 @@
 - [x] orders_db
 
 ### payment-service (port 8004)
-- [ ] Initiate payment for an order
-- [ ] Mock payment processing (success/failure)
-- [ ] Payment statuses: pending → completed → failed → refunded
-- [ ] Notify order-service on payment result
-- [ ] Introduces saga pattern (distributed transaction across services)
-- [ ] payments_db
+- [x] Initiate payment for an order
+- [x] Mock payment gateway (90% success rate)
+- [x] Payment statuses: pending → completed / failed / refunded
+- [x] Saga pattern — confirms order on success, cancels on failure
+- [x] Refund with compensating transaction (cancels order)
+- [x] Duplicate payment prevention
+- [x] payments_db
 
 ### notification-service (port 8005)
 - [ ] Send email/SMS notifications (mocked)
