@@ -5,6 +5,7 @@ from src.repositories.order import OrderRepository
 from src.models.order import OrderItem, OrderStatus
 from src.schemas.order import OrderCreate
 from src.clients.product_client import ProductClient
+from src.messaging.publisher import publish
 
 
 class OrderService:
@@ -56,7 +57,12 @@ class OrderService:
         await self.repo.refresh(order)
 
         # reload with items
-        return await self.repo.get_by_id(order.id)
+        order = await self.repo.get_by_id(order.id)
+
+        # Notify — fire and forget
+        await publish("order_placed", user_id, order.id)
+
+        return order
 
     async def get_order(self, order_id: str, user_id: str):
         order = await self.repo.get_by_id(order_id)
@@ -76,10 +82,16 @@ class OrderService:
                 status_code=status.HTTP_400_BAD_REQUEST,
                 detail=f"Cannot cancel order in '{order.status}' status",
             )
-        return await self.repo.update_status(order, OrderStatus.cancelled)
+        result = await self.repo.update_status(order, OrderStatus.cancelled)
+        await publish("order_cancelled", user_id, order_id)
+        return result
 
     async def update_status(self, order_id: str, new_status: OrderStatus):
         order = await self.repo.get_by_id(order_id)
         if not order:
             raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Order not found")
-        return await self.repo.update_status(order, new_status)
+        result = await self.repo.update_status(order, new_status)
+        # Notify when order is shipped
+        if new_status == OrderStatus.shipped:
+            await publish("order_shipped", order.user_id, order_id)
+        return result

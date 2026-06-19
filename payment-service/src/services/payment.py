@@ -6,6 +6,7 @@ from src.repositories.payment import PaymentRepository
 from src.models.payment import PaymentStatus, PaymentMethod
 from src.schemas.payment import PaymentInitiate
 from src.clients.order_client import OrderClient
+from src.messaging.publisher import publish
 
 
 def _mock_gateway(method: PaymentMethod, amount: float) -> tuple[bool, str]:
@@ -66,6 +67,7 @@ class PaymentService:
             )
             # Saga step: confirm order on success
             await self.order_client.confirm_order(data.order_id)
+            await publish("payment_completed", user_id, payment.id)
         else:
             payment = await self.repo.update(
                 payment,
@@ -74,6 +76,7 @@ class PaymentService:
             )
             # Saga compensating transaction: cancel order on failure
             await self.order_client.cancel_order(data.order_id)
+            await publish("payment_failed", user_id, payment.id)
 
         return payment
 
@@ -107,5 +110,6 @@ class PaymentService:
 
         # Compensating transaction: cancel the order on refund
         await self.order_client.cancel_order(payment.order_id)
-
-        return await self.repo.update(payment, status=PaymentStatus.refunded)
+        result = await self.repo.update(payment, status=PaymentStatus.refunded)
+        await publish("order_cancelled", user_id, payment.order_id)
+        return result

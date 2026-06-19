@@ -47,10 +47,12 @@
 - [x] payments_db
 
 ### notification-service (port 8005)
-- [ ] Send email/SMS notifications (mocked)
-- [ ] Consume events asynchronously (intro to message queues)
-- [ ] Triggers: order placed, payment completed, order shipped
-- [ ] Intro to RabbitMQ or Kafka
+- [x] Send email/SMS notifications (mocked)
+- [x] RabbitMQ consumer (fanout exchange "notifications")
+- [x] Triggers: order_placed, payment_completed, payment_failed, order_shipped, order_cancelled
+- [x] Notification log stored in notifications_db
+- [x] GET /notifications — returns notification history for authenticated user
+- [x] Consumer auto-reconnects with exponential backoff
 
 ### API Gateway (port 8000)
 - [ ] Single entry point for all services
