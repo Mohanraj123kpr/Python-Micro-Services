@@ -3,10 +3,16 @@ from fastapi.middleware.cors import CORSMiddleware
 from contextlib import asynccontextmanager
 from src.database import engine, Base
 from src.routers import auth, users
+from src.logging_config import configure_logging
+from src.tracing import configure_tracing
+from src.config import settings
+
+configure_logging("user-service", settings.LOG_LEVEL)
 
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
+    configure_tracing("user-service", settings.OTLP_ENDPOINT)
     # Create tables on startup (use Alembic for production migrations)
     async with engine.begin() as conn:
         await conn.run_sync(Base.metadata.create_all)

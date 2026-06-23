@@ -5,6 +5,8 @@ class Settings(BaseSettings):
     DATABASE_URL: str
     SECRET_KEY: str
     ALGORITHM: str = "HS256"
+    OTLP_ENDPOINT: str = ""
+    LOG_LEVEL: str = "INFO"
 
     class Config:
         env_file = ".env"

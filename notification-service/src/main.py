@@ -5,10 +5,16 @@ from contextlib import asynccontextmanager
 from src.database import engine, Base
 from src.routers import notifications
 from src.messaging.consumer import start_consumer
+from src.logging_config import configure_logging
+from src.tracing import configure_tracing
+from src.config import settings
+
+configure_logging("notification-service", settings.LOG_LEVEL)
 
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
+    configure_tracing("notification-service", settings.OTLP_ENDPOINT)
     # Create tables
     async with engine.begin() as conn:
         await conn.run_sync(Base.metadata.create_all)

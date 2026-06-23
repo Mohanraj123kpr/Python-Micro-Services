@@ -6,6 +6,8 @@ class Settings(BaseSettings):
     SECRET_KEY: str
     ALGORITHM: str = "HS256"
     RABBITMQ_URL: str
+    OTLP_ENDPOINT: str = ""
+    LOG_LEVEL: str = "INFO"
 
     class Config:
         env_file = ".env"

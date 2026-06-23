@@ -1,4 +1,35 @@
 services:
+  api-gateway:
+    build: ./api-gateway
+    ports:
+      - "8000:8000"
+    environment:
+      SECRET_KEY: change-me-in-production
+      ALGORITHM: HS256
+      USER_SERVICE_URL: http://user-service:8001
+      PRODUCT_SERVICE_URL: http://product-service:8002
+      ORDER_SERVICE_URL: http://order-service:8003
+      PAYMENT_SERVICE_URL: http://payment-service:8004
+      NOTIFICATION_SERVICE_URL: http://notification-service:8005
+      RATE_LIMIT: "60/minute"
+      OTLP_ENDPOINT: http://otel-collector:4317
+    depends_on:
+      - user-service
+      - product-service
+      - order-service
+      - payment-service
+      - notification-service
+
+  otel-collector:
+    image: otel/opentelemetry-collector-contrib:0.111.0
+    command: ["--config=/etc/otel-collector-config.yml"]
+    volumes:
+      - ./otel-collector-config.yml:/etc/otel-collector-config.yml
+    ports:
+      - "4317:4317"   # OTLP gRPC
+      - "4318:4318"   # OTLP HTTP
+      - "8888:8888"   # Prometheus metrics (collector self-metrics)
+
   user-service:
     build: ./user-service
     ports:
@@ -9,6 +40,8 @@ services:
       SECRET_KEY: change-me-in-production
       ACCESS_TOKEN_EXPIRE_MINUTES: 15
       REFRESH_TOKEN_EXPIRE_DAYS: 7
+      OTLP_ENDPOINT: http://otel-collector:4317
+      LOG_LEVEL: INFO
     depends_on:
       postgres:
         condition: service_healthy
@@ -23,6 +56,8 @@ services:
       DATABASE_URL: postgresql+asyncpg://postgres:Welcome%408012@postgres:5432/products_db
       SECRET_KEY: change-me-in-production
       ALGORITHM: HS256
+      OTLP_ENDPOINT: http://otel-collector:4317
+      LOG_LEVEL: INFO
     depends_on:
       postgres:
         condition: service_healthy
@@ -36,11 +71,16 @@ services:
       SECRET_KEY: change-me-in-production
       ALGORITHM: HS256
       PRODUCT_SERVICE_URL: http://product-service:8002
+      RABBITMQ_URL: amqp://guest:guest@rabbitmq:5672/
+      OTLP_ENDPOINT: http://otel-collector:4317
+      LOG_LEVEL: INFO
     depends_on:
       postgres:
         condition: service_healthy
       product-service:
         condition: service_started
+      rabbitmq:
+        condition: service_healthy
 
   payment-service:
     build: ./payment-service
@@ -51,11 +91,16 @@ services:
       SECRET_KEY: change-me-in-production
       ALGORITHM: HS256
       ORDER_SERVICE_URL: http://order-service:8003
+      RABBITMQ_URL: amqp://guest:guest@rabbitmq:5672/
+      OTLP_ENDPOINT: http://otel-collector:4317
+      LOG_LEVEL: INFO
     depends_on:
       postgres:
         condition: service_healthy
       order-service:
         condition: service_started
+      rabbitmq:
+        condition: service_healthy
 
   notification-service:
     build: ./notification-service
@@ -66,6 +111,8 @@ services:
       SECRET_KEY: change-me-in-production
       ALGORITHM: HS256
       RABBITMQ_URL: amqp://guest:guest@rabbitmq:5672/
+      OTLP_ENDPOINT: http://otel-collector:4317
+      LOG_LEVEL: INFO
     depends_on:
       postgres:
         condition: service_healthy
@@ -75,8 +122,8 @@ services:
   rabbitmq:
     image: rabbitmq:3.13-management-alpine
     ports:
-      - "5672:5672"
-      - "15672:15672"
+      - "5673:5672"    # mapped to 5673 to avoid conflict with local RabbitMQ
+      - "15673:15672"  # management UI on 15673
     healthcheck:
       test: ["CMD", "rabbitmq-diagnostics", "ping"]
       interval: 10s
