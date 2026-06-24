@@ -17,9 +17,9 @@ class Route:
 
 ROUTES: list[Route] = [
     # Public auth endpoints
-    Route(prefix="/auth",          upstream=settings.USER_SERVICE_URL,        public=True),
+    Route(prefix="/v1/auth",       upstream=settings.USER_SERVICE_URL,        public=True),
     # Protected service routes
-    Route(prefix="/users",         upstream=settings.USER_SERVICE_URL),
+    Route(prefix="/v1/users",      upstream=settings.USER_SERVICE_URL),
     Route(prefix="/products",      upstream=settings.PRODUCT_SERVICE_URL),
     Route(prefix="/orders",        upstream=settings.ORDER_SERVICE_URL),
     Route(prefix="/payments",      upstream=settings.PAYMENT_SERVICE_URL),
